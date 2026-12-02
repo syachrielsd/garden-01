@@ -4,7 +4,7 @@
 // Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output.
 // Standard library only; no network, no build step.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -19,8 +19,13 @@ function copyTree(name: string): void {
   cpSync(src, dest, { recursive: true });
 }
 
-rmSync(outputDir, { recursive: true, force: true });
+// The grader runs as uid 65534 with /output a root-owned mount point:
+// removing, renaming or recreating the output dir itself fails EACCES,
+// so clear only the entries inside it, never the directory itself.
 mkdirSync(outputDir, { recursive: true });
+for (const entry of readdirSync(outputDir)) {
+  rmSync(join(outputDir, entry), { recursive: true, force: true });
+}
 copyTree('game');
 copyTree('screenshots');
 
